@@ -9,21 +9,21 @@
 
 ## Descripción del problema
 
-Se estudia la vibración transversal libre de una cuerda tensa homogénea de longitud L = 1,00 m con extremos fijos (y(0,t) = y(L,t) = 0), velocidad inicial nula (\(\partial_t y(x,0) = 0\)) y deformación inicial triangular de amplitud \(A = 5{,}0\text{ mm} \ll L\) con vértice en x = a:
+Se estudia la vibración transversal libre de una cuerda tensa homogénea de longitud \(L = 1{,}00\text{ m}\) con extremos fijos (\(y(0,t) = y(L,t) = 0\)), velocidad inicial nula (\(\partial_t y(x,0) = 0\)) y deformación inicial triangular de amplitud \(A = 5{,}0\text{ mm} \ll L\) con vértice en \(x = a\):
 
 \[\frac{\partial^2 y}{\partial t^2} = c^2 \frac{\partial^2 y}{\partial x^2}, \qquad c = \sqrt{\frac{\mathcal{T}}{\mu}} = 100{,}0\text{ m/s}\]
 
-* **Parámetros físicos:** L = 1,00 m, tensión \(\mathcal{T} = 100{,}0\text{ N}\), densidad lineal μ = 0,010 kg/m, amplitud inicial A = 5,0 mm (f₁ = c/(2L) = 50,0 Hz).
+* **Parámetros físicos:** \(L = 1{,}00\text{ m}\), tensión \(\mathcal{T} = 100{,}0\text{ N}\), densidad lineal \(\mu = 0{,}010\text{ kg/m}\), amplitud inicial \(A = 5{,}0\text{ mm}\) (\(f_1 = c/(2L) = 50{,}0\text{ Hz}\)).
 * **Puntos de pulsación comparados:** \(a/L \in \{1/2,\; 1/3,\; 2/5\}\).
 * **Sensores virtuales de observación:** \(x/L \in \{1/2,\; 1/3,\; 3/11\}\).
-* **Método numérico:** Esquema implícito centrado de tres niveles con pesos espaciales (1/4, 1/2, 1/4), matriz tridiagonal resuelta mediante `scipy.linalg.solve_banded` y arranque simétrico implícito de segundo orden en n = 1.
+* **Método numérico:** Esquema implícito centrado de tres niveles con pesos espaciales \((1/4, 1/2, 1/4)\), matriz tridiagonal resuelta mediante `scipy.linalg.solve_banded` y arranque simétrico implícito de segundo orden en \(n = 1\).
 
 ---
 
-## Estructura de directorios
+## Estructura del repositorio
 
 ```text
-entrega_v1/
+labo2-cuerda-fft-v2/
 ├── README.md
 ├── codigo/
 │   └── simulacion_cuerda.py
@@ -52,7 +52,6 @@ entrega_v1/
     ├── informe.tex
     └── informe.pdf
 ```
-
 ---
 
 ## Requisitos y reproducibilidad
@@ -74,14 +73,14 @@ cd informe
 pdflatex informe.tex
 pdflatex informe.tex
 ```
+
 ---
 
 ## Revisiones incorporadas (Segunda entrega)
 
-1. **Entrega fuente completa:** Se incluyen `informe/informe.tex`, `informe/informe.pdf` y la carpeta `figuras/` dentro del archivo comprimido para permitir la compilación directa.
-2. **Análisis de energía discreta (Sección 3.2 y Apéndice C):** Se dedujo el invariante discreto exacto $\tilde{E}^{n+1/2}$ del esquema implícito con pesos $(1/4, 1/2, 1/4)$, diferenciándolo de la energía total aproximada $E_{\text{tot,aprox}}^{n+1/2}$ (que presenta oscilaciones acotadas de orden $\mathcal{O}(\Delta t^2)$ durante el intercambio entre $E_{\text{cin}}$ y $E_{\text{pot}}$ y disminuye al reducir $\Delta t$).
-3. **Verificación ampliada con modo $n=1$ (Sección 3.1):** Se evaluó el error $L_2$ espacio-temporal y el retardo de fase en todo el intervalo $[0, 10\,T_1]$ mediante dos barridos independientes (primero refinando $\Delta t$ con $N_x=800$ fijo y luego refinando $\Delta x$ con $\Delta t = 10\,\mu\text{s}$ fijo), confirmando convergencia de segundo orden $\mathcal{O}(\Delta t^2, \Delta x^2)$.
-4. **Picos FFT y sensor no nodal $3L/11$ (Sección 3.4, Discusión y Conclusiones):** Se compararon las frecuencias medidas en la FFT frente a $f_n = nc/(2L)$ hasta $n=28$, comprobando que el atraso espectral por dispersión numérica se reduce al disminuir $\Delta t$, y se precisó cómo el sensor en $x/L = 3/11$ permite detectar el modo $n=6$ ($300\text{ Hz}$) cuando es excitado ($a/L = 2/5$), pese a estar oculto simultáneamente en $L/2$ y $L/3$.
+1. **Análisis de energía discreta (Sección 3.2 y Apéndice C):** Se dedujo el invariante discreto exacto $\tilde{E}^{n+1/2}$ del esquema implícito con pesos $(1/4, 1/2, 1/4)$, diferenciándolo de la energía total aproximada $E_{\text{tot,aprox}}^{n+1/2}$ (que presenta oscilaciones acotadas de orden $\mathcal{O}(\Delta t^2)$ durante el intercambio entre $E_{\text{cin}}$ y $E_{\text{pot}}$ y disminuye al reducir $\Delta t$).
+2. **Verificación ampliada con modo $n = 1$ (Sección 3.1):** Se evaluó el error $L_2$ espacio-temporal y el retardo de fase en todo el intervalo $[0, 10 T_1]$ mediante dos barridos independientes (primero refinando $\Delta t$ con $N_x = 800$ fijo y luego refinando $\Delta x$ con $\Delta t = 10\ \mu\text{s}$ fijo), confirmando convergencia de segundo orden $\mathcal{O}(\Delta t^2, \Delta x^2)$.
+3. **Picos FFT y sensor no nodal $3L/11$ (Sección 3.4, Discusión y Conclusiones):** Se compararon las frecuencias medidas en la FFT frente a $f_n = nc/(2L)$ hasta $n = 28$, comprobando que el atraso espectral por dispersión numérica se reduce al disminuir $\Delta t$, y se precisó cómo el sensor en $x/L = 3/11$ permite detectar el modo $n = 6$ ($300\text{ Hz}$) cuando es excitado ($a/L = 2/5$), pese a estar oculto simultáneamente en $L/2$ y $L/3$.
 
 ---
 
