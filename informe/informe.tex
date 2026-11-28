@@ -1,0 +1,332 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage[section]{placeins}
+
+\geometry{margin=2.1cm}
+\graphicspath{{../figuras/}{figuras/}}
+
+\title{\textbf{Análisis modal y observabilidad en una cuerda 1D mediante esquema implícito y FFT}}
+\author{Claudio Luis Campero \\ \small Laboratorio II -- Facultad de Ciencias Exactas, Universidad Nacional de Salta (UNSa)}
+\date{Noviembre de 2026 \\ \small Repositorio: \href{https://github.com/claudioluis2002-droid/labo2-cuerda-fft-v2}{\texttt{https://github.com/claudioluis2002-droid/labo2-cuerda-fft-v2}}}
+
+\begin{document}
+% ==============================================================================
+% REGISTRO DE REVISIONES REALIZADAS TRAS LA DEVOLUCIÓN DE LA PRIMERA ENTREGA:
+% - Punto 1: Se adjunta este fuente .tex junto con la carpeta figuras/ y los
+%            scripts/resultados en un .zip con estructura reproducible.
+% - Punto 2: Se revisa el análisis de energía (Sección 3.2 y Apéndice C),
+%            distinguiendo el invariante discreto exacto E_tilde del esquema
+%            implícito (1/4, 1/2, 1/4) frente a la energía aproximada E_tot,aprox,
+%            mostrando su evolución temporal y su comportamiento al reducir dt.
+% - Punto 3: Se amplía la verificación del modo n=1 (Sección 3.1) evaluando el
+%            error en todo el intervalo [0, 10*T1] y realizando barridos
+%            independientes en dt y dx, eliminando la afirmación de 4to orden.
+% - Punto 4: Se comparan frecuencias de picos FFT vs. teoría al reducir dt
+%            (Sección 3.4) y se precisa la conclusión sobre el modo 6 en 3L/11.
+% ==============================================================================
+
+\sloppy
+
+\maketitle
+
+\begin{abstract}
+  Se estudia la vibración libre de una cuerda tensa homogénea de longitud $L = 1{,}00\text{ m}$ con extremos fijos, pulsada desde el reposo con un perfil triangular de altura $A = 5{,}0\text{ mm} \ll L$ en tres posiciones ($a/L \in \{1/2, 1/3, 2/5\}$). La ecuación de ondas unidimensional se resuelve mediante un esquema implícito centrado de tres niveles temporales con matriz tridiagonal y arranque simétrico de segundo orden. La verificación con el modo sinusoidal fundamental ($n=1$, $f_1 = 50\text{ Hz}$) a lo largo de diez ciclos completos ($0{,}20\text{ s}$) y los barridos independientes de refinamiento temporal y espacial confirman convergencia de segundo orden $\mathcal{O}(\Delta t^2, \Delta x^2)$, sin disipación artificial de amplitud y con un retardo de fase que decrece cuadráticamente al reducir $\Delta t$ y $\Delta x$. Se analiza además el intercambio entre energía cinética y potencial, distinguiendo la expresión aproximada ---que presenta fluctuaciones periódicas acotadas de orden $\mathcal{O}(\Delta t^2)$--- del invariante discreto exacto $\tilde{E}$ del esquema implícito. Finalmente, a partir de los espectros FFT en tres sensores ($x/L \in \{1/2, 1/3, 3/11\}$), se cuantifica el corrimiento por dispersión numérica en armónicos altos al variar $\Delta t$ y se demuestra cómo el sensor no nodal $3L/11$ permite detectar modos como $n=6$ ($300\text{ Hz}$) que quedan ocultos simultáneamente en $L/2$ y $L/3$.
+\end{abstract}
+
+\section{Introducción}
+
+El análisis espectral mediante transformada rápida de Fourier (FFT) permite identificar los modos normales de vibración de una cuerda tensa a partir de registros temporales en puntos discretos. En una cuerda ideal de longitud $L$ con extremos fijos, cualquier deformación inicial libre se descompone en modos estacionarios con frecuencias propias $f_n = n c / (2L)$. Cuando se inspecciona el espectro medido por un sensor puntual, la ausencia de un pico puede deberse a dos causas físicas distintas: que el modo no haya sido excitado por la geometría inicial de pulsación, o que el sensor coincida con un nodo de ese modo.
+
+El objetivo de este trabajo es estudiar cómo se redistribuyen la amplitud y la energía mecánica entre los modos normales al desplazar el vértice de una pulsación triangular ($a/L \in \{1/2, 1/3, 2/5\}$) manteniendo fija la amplitud inicial $A$, verificar rigurosamente la precisión temporal y espacial del integrador implícito, y distinguir mediante análisis espectral en múltiples sensores ($x/L \in \{1/2, 1/3, 3/11\}$) los modos no excitados de los modos no observados.
+
+\section{Metodología}
+
+\subsection{Modelo físico y referencia analítica}
+
+Se considera una cuerda homogénea de longitud $L = 1{,}00\text{ m}$, tensión $\mathcal{T} = 100{,}0\text{ N}$ y densidad lineal $\mu = 0{,}010\text{ kg/m}$, lo que fija una velocidad transversal $c = \sqrt{\mathcal{T}/\mu} = 100{,}0\text{ m/s}$ y una frecuencia fundamental $f_1 = c/(2L) = 50{,}0\text{ Hz}$. Bajo la aproximación de pequeñas pendientes ($A/L = 5 \times 10^{-3} \ll 1$), el desplazamiento $y(x,t)$ satisface:
+\begin{equation}
+  \frac{\partial^2 y}{\partial t^2} = c^2 \frac{\partial^2 y}{\partial x^2}, \qquad x \in (0,L),\; t > 0,
+  \label{eq:onda_1d}
+\end{equation}
+con extremos fijos $y(0,t) = y(L,t) = 0$, velocidad inicial nula $\partial_t y(x,0) = 0$ y perfil inicial triangular de altura $A = 5{,}0\text{ mm}$ con vértice en $x = a$:
+\begin{equation}
+  y(x,0) = f(x) = \begin{cases}
+    \dfrac{A}{a}\,x, & 0 \le x \le a, \\[6pt]
+    \dfrac{A}{L - a}\,(L - x), & a < x \le L.
+  \end{cases}
+  \label{eq:triangular}
+\end{equation}
+
+Como referencia exacta se emplea la serie de Fourier truncada a $N_{\text{modos}} = 200$ términos (deducida en el Apéndice~\ref{ap:coeficientes_bn}):
+\begin{equation}
+  y_{\text{ref}}(x,t) = \sum_{n=1}^{N_{\text{modos}}} B_n \sin\left(\frac{n\pi x}{L}\right) \cos\left(\frac{n\pi c}{L}t\right), \qquad B_n = \frac{2 A L^2}{n^2 \pi^2 a (L - a)} \sin\left(\frac{n\pi a}{L}\right).
+  \label{eq:sol_referencia}
+\end{equation}
+Al variar la posición $a$ manteniendo constantes $A$ y $\mathcal{T}$, cambian las pendientes iniciales a ambos lados del vértice y, en consecuencia, la energía mecánica inicial $E_0(a) = \mathcal{T}A^2 L / [2a(L-a)]$ no es idéntica entre casos, alcanzando su mínimo cuando se pulsa en el centro ($a/L = 1/2$).
+\subsection{Esquema implícito, energía discreta y análisis espectral}
+
+El dominio espacial se discretiza en $N_x = 660$ subintervalos ($\Delta x = L/660 \approx 1{,}515\text{ mm}$); al ser $660$ múltiplo común de $2, 3, 5$ y $11$, todos los puntos de pulsación y observación coinciden exactamente con nodos de la malla. Para avanzar en el tiempo se utiliza un esquema implícito centrado de tres niveles con pesos espaciales $(1/4, 1/2, 1/4)$ (Apéndice~\ref{ap:esquema_implicito}):
+\begin{equation}
+  -\frac{\sigma^2}{4} y_{i-1}^{n+1} + \left(1 + \frac{\sigma^2}{2}\right) y_i^{n+1} - \frac{\sigma^2}{4} y_{i+1}^{n+1} = 2y_i^n - y_i^{n-1} + \frac{\sigma^2}{4}\left(2\delta_x^2 y_i^n + \delta_x^2 y_i^{n-1}\right),
+  \label{eq:esquema_cuerpo}
+\end{equation}
+donde $\sigma = c\Delta t/\Delta x$ es el número de Courant. Para iniciar desde el reposo ($\partial_t y(x,0)=0$), se impone simetría temporal $y_i^{-1} = y_i^1$ directamente en la ecuación implícita en $n=0$ (Apéndice~\ref{ap:primer_paso}), obteniendo:
+\begin{equation}
+  \left(I - \frac{\sigma^2}{4} D_2\right)\mathbf{y}^1 = \left(I + \frac{\sigma^2}{4} D_2\right)\mathbf{y}^0,
+  \label{eq:arranque_cuerpo}
+\end{equation}
+lo que preserva la matriz tridiagonal y evita amplificar la discontinuidad de pendiente del vértice triangular cuando $\sigma > 1$.
+
+El código (\texttt{codigo/simulacion\_cuerda.py}) resuelve cada sistema tridiagonal mediante \texttt{scipy.linalg.solve\_banded}. En las corridas principales se usó $\Delta t = 1{,}0 \times 10^{-4}\text{ s}$ ($f_s = 10\text{ kHz}$, frecuencia de Nyquist $f_{\text{Nyq}} = 5\text{ kHz} \gg f_{10} = 500\text{ Hz}$) durante $T_{\text{tot}} = 1{,}00\text{ s}$ ($N = 10\,000$ muestras, resolución $\Delta f = 1/T_{\text{tot}} = 1{,}0\text{ Hz}$). Para reducir la fuga espectral se aplicó una ventana de Hann (\texttt{np.hanning(N)}) compensada por su ganancia coherente ($\langle w \rangle = 0{,}5$) y normalizada por $2/N$.
+
+\section{Resultados}
+% [CORRECCIÓN PUNTO 3 - Ampliación de la comprobación con modo sinusoidal único]
+% Qué se cambió: Se reemplazó la evaluación puntual en t = 0.20 s (que ocultaba
+% desfases acumulados y producía una cancelación fortuita aparente de 4to orden)
+% por el error L2 espacio-temporal y de fase en todo el recorrido [0, 10*T1],
+% separando los barridos de refinamiento temporal (dt) y espacial (dx).
+% Por qué: Comprobar de manera independiente cómo mejoran la amplitud y el
+% tiempo de oscilación, confirmando convergencia de 2do orden O(dt^2, dx^2).
+
+\subsection{Verificación ampliada con modo sinusoidal único}
+
+Para evaluar el integrador sin errores de truncamiento de serie, se simuló el modo fundamental puro $y(x,0) = A\sin(\pi x/L)$ ($f_1 = 50\text{ Hz}$, $T_1 = 20\text{ ms}$) durante $T_{\text{tot}} = 0{,}20\text{ s}$ ($10$ oscilaciones completas). En la configuración base ($N_x = 200$, $\Delta t = 100\,\mu\text{s}$, $\sigma = 2{,}0$, inestable para esquemas explícitos), se comparó la trayectoria completa en todo el intervalo $[0, 10\,T_1]$ (Figura~\ref{fig:verificacion}, paneles superiores). El error $L_2$ espacio-temporal global es $8{,}39 \times 10^{-3}\text{ mm}$ y el error máximo global es $2{,}83 \times 10^{-2}\text{ mm}$. Al ajustar una sinusoide en todo el recorrido se separaron el error relativo de amplitud ($4{,}76 \times 10^{-5}$, sin amortiguamiento numérico) y el retardo de fase acumulado ($2{,}91 \times 10^{-3}\text{ rad}$), cuyo crecimiento lineal con el tiempo se aprecia en el residuo de la Figura~\ref{fig:verificacion} (arriba a la derecha).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig1_verificacion_modo1.pdf}
+  \caption{Verificación del esquema implícito frente a la solución exacta del modo $n=1$ ($f_1 = 50\text{ Hz}$) en todo el intervalo $[0, 10\,T_1]$. Arriba: desplazamiento en $x=L/2$ (izquierda) y crecimiento del residuo temporal por retardo de fase (derecha) para $\sigma = 2{,}0$. Abajo: convergencia de segundo orden al refinar $\Delta t$ con $N_x=800$ fijo (izquierda) y al refinar $\Delta x$ con $\Delta t = 10\,\mu\text{s}$ fijo (derecha).}
+  \label{fig:verificacion}
+\end{figure}
+
+Para determinar el orden real del método sin enmascaramientos entre pasos, se realizaron dos barridos independientes (Tabla~\ref{tab:refinamiento} y Figura~\ref{fig:verificacion}, paneles inferiores):
+\begin{enumerate}
+  \item \textbf{Refinamiento temporal ($N_x = 800$ fijo, $\Delta x = 1{,}25\text{ mm}$):} Al reducir $\Delta t$ desde $200\,\mu\text{s}$ hasta $25\,\mu\text{s}$, tanto el error $L_2$ global como el retardo de fase $\Delta\phi$ caen por un factor $\approx 4$ cada vez que $\Delta t$ se reduce a la mitad, con pendiente logarítmica $1{,}95$ ($\mathcal{O}(\Delta t^2)$).
+  \item \textbf{Refinamiento espacial ($\Delta t = 10\,\mu\text{s}$ fijo):} Al aumentar $N_x$ de $50$ a $800$, el error $L_2$ global y el error de fase disminuyen cuadráticamente ($\mathcal{O}(\Delta x^2)$, pendiente media $1{,}73$ debido a que en $N_x = 800$ el error espacial ya alcanza el piso del error temporal fijo de $\Delta t = 10\,\mu\text{s}$).
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Refinamiento temporal ($N_x=800$ fijo) y espacial ($\Delta t = 10\,\mu\text{s}$ fijo) para el modo $n=1$ en todo el intervalo $[0, 0{,}20\text{ s}]$. Datos en \texttt{resultados/verificacion\_refinamiento\_dt.csv} y \texttt{verificacion\_refinamiento\_dx.csv}.}
+  \label{tab:refinamiento}
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    Barrido  & $N_x$ & $\Delta x$ (mm) & $\Delta t$ ($\mu$s) & $\sigma$ & Error $L_2$ global (mm) & Error de fase $\Delta\phi$ (rad) \\
+    \midrule
+    Temporal &   800 &            1,25 &                 200 &     16,0 & $2{,}99 \times 10^{-2}$ & $1{,}04 \times 10^{-2}$ \\
+    Temporal &   800 &            1,25 &                 100 &      8,0 & $7{,}51 \times 10^{-3}$ & $2{,}60 \times 10^{-3}$ \\
+    Temporal &   800 &            1,25 &                  50 &      4,0 & $1{,}92 \times 10^{-3}$ & $6{,}66 \times 10^{-4}$ \\
+    Temporal &   800 &            1,25 &                  25 &      2,0 & $5{,}24 \times 10^{-4}$ & $1{,}82 \times 10^{-4}$ \\
+    \midrule
+    Espacial &    50 &           20,00 &                  10 &     0,05 & $1{,}50 \times 10^{-2}$ & $5{,}19 \times 10^{-3}$ \\
+    Espacial &   100 &           10,00 &                  10 &     0,10 & $3{,}80 \times 10^{-3}$ & $1{,}32 \times 10^{-3}$ \\
+    Espacial &   200 &            5,00 &                  10 &     0,20 & $1{,}01 \times 10^{-3}$ & $3{,}49 \times 10^{-4}$ \\
+    Espacial &   400 &            2,50 &                  10 &     0,40 & $3{,}08 \times 10^{-4}$ & $1{,}07 \times 10^{-4}$ \\
+    Espacial &   800 &            1,25 &                  10 &     0,80 & $1{,}33 \times 10^{-4}$ & $4{,}60 \times 10^{-5}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% [CORRECCIÓN PUNTO 2 - Revisión del cálculo de energía discreta]
+% Qué se cambió: Se incorporó la evolución temporal de E_cin, E_pot y E_tot
+% durante el movimiento, el barrido al reducir dt y la distinción explícita
+% entre lo demostrado analíticamente (invariante exacto E_tilde) y lo observado
+% numéricamente en la aproximación cruzada E_tot,aprox.
+% Por qué: Evitar atribuir conservación exacta a un estimador aproximado que
+% oscila de forma acotada con O(dt^2).
+
+\subsection{Evolución de la energía discreta y efecto de reducir $\Delta t$}
+
+En el modelo continuo sin pérdidas, la cuerda intercambia periódicamente energía cinética y potencial manteniendo constante su suma. En la discretización numérica, es necesario distinguir la energía total aproximada $E_{\text{tot,aprox}}^{n+1/2}$ ---que evalúa el término elástico mediante el producto cruzado $s_i^{n+1}s_i^n$--- del invariante discreto exacto $\tilde{E}^{n+1/2}$ propio del esquema implícito con pesos $(1/4, 1/2, 1/4)$, cuya energía potencial utiliza el cuadrado de la pendiente promediada $\left[\frac{1}{2}(s_i^{n+1}+s_i^n)\right]^2$ (demostrado en el Apéndice~\ref{ap:energia_discreta}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig2_energia_discreta.pdf}
+  \caption{Análisis de la energía mecánica discreta para el perfil triangular $a/L = 2/5$ ($N_x=660$). Izquierda: intercambio periódico entre energía cinética $E_{\text{cin}}$ y potencial $E_{\text{pot,aprox}}$ durante tres ciclos ($60\text{ ms}$). Centro: fluctuación relativa acotada de $E_{\text{tot,aprox}}$ frente a la conservación a precisión de máquina del invariante exacto $\tilde{E}$. Derecha: disminución de la amplitud de oscilación de $E_{\text{tot,aprox}}$ al reducir el paso temporal $\Delta t$.}
+  \label{fig:energia}
+\end{figure}
+
+La Figura~\ref{fig:energia} muestra los resultados obtenidos para el perfil triangular ($a/L = 2/5$, $N_x = 660$). Durante el movimiento (panel izquierdo), $E_{\text{cin}}$ y $E_{\text{pot,aprox}}$ oscilan en oposición de fase a frecuencia $2f_1 = 100\text{ Hz}$. En el panel central se comprueba que, mientras el invariante $\tilde{E} = 5{,}155\text{ mJ}$ se mantiene constante a precisión de máquina (deriva relativa máxima de $1{,}89 \times 10^{-13}$), la expresión aproximada $E_{\text{tot,aprox}}$ presenta fluctuaciones periódicas acotadas sin deriva secular (amplitud relativa máxima $9{,}41 \times 10^{-4}$ para $\Delta t = 100\,\mu\text{s}$). Al reducir $\Delta t$ de $200\,\mu\text{s}$ a $25\,\mu\text{s}$ (panel derecho), dicha fluctuación disminuye de $1{,}36 \times 10^{-3}$ a $2{,}88 \times 10^{-4}$ (pendiente $0{,}76$ debido a las componentes de alta frecuencia del vértice anguloso con $\sigma > 1$).
+\subsection{Excitación modal y energía inicial según el punto de pulsación}
+
+La Tabla~\ref{tab:coeficientes} y la Figura~\ref{fig:excitacion} resumen los coeficientes analíticos $B_n$ de los primeros diez modos y la energía inicial $E_0(a)$ en cada caso. Cuando el vértice $a$ coincide con un nodo del modo $n$, el factor $\sin(n\pi a/L)$ se anula y ese modo no recibe energía: en $a/L = 1/2$ se suprimen todos los modos pares ($n = 2, 4, 6, 8, 10$); en $a/L = 1/3$ se anulan los múltiplos de $3$ ($n = 3, 6, 9$); y en $a/L = 2/5$ se anulan los múltiplos de $5$ ($n = 5, 10$). Asimismo, la energía mecánica inicial varía con la asimetría de la pulsación: vale $E_0(1/2) = 5{,}00\text{ mJ}$ ($\tilde{E} = 4{,}95\text{ mJ}$), sube a $E_0(2/5) = 5{,}21\text{ mJ}$ ($\tilde{E} = 5{,}15\text{ mJ}$) y alcanza $E_0(1/3) = 5{,}63\text{ mJ}$ ($\tilde{E} = 5{,}56\text{ mJ}$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Frecuencias propias $f_n$ y coeficientes modales analíticos $B_n$ (en mm) para los primeros diez modos según el punto de pulsación $a/L$ ($A = 5{,}0\text{ mm}$). Datos en \texttt{resultados/coeficientes\_modales\_Bn.csv}.}
+  \label{tab:coeficientes}
+  \begin{tabular}{rrrrr}
+    \toprule
+    Modo $n$ & $f_n$ (Hz) & $B_n$ ($a/L=1/2$) [mm] & $B_n$ ($a/L=1/3$) [mm] & $B_n$ ($a/L=2/5$) [mm] \\
+    \midrule
+     1 &  50 & $+4{,}0528$ & $+3{,}9486$ & $+4{,}0151$ \\
+     2 & 100 &   $0{,}0000$ & $+0{,}9872$ & $+0{,}6204$ \\
+     3 & 150 & $-0{,}4503$ &   $0{,}0000$ & $-0{,}2757$ \\
+     4 & 200 &   $0{,}0000$ & $-0{,}2468$ & $-0{,}2509$ \\
+     5 & 250 & $+0{,}1621$ & $-0{,}1579$ &   $0{,}0000$ \\
+     6 & 300 &   $0{,}0000$ &   $0{,}0000$ & $+0{,}1115$ \\
+     7 & 350 & $-0{,}0827$ & $+0{,}0806$ & $+0{,}0506$ \\
+     8 & 400 &   $0{,}0000$ & $+0{,}0617$ & $-0{,}0388$ \\
+     9 & 450 & $+0{,}0500$ &   $0{,}0000$ & $-0{,}0496$ \\
+    10 & 500 &   $0{,}0000$ & $-0{,}0395$ &   $0{,}0000$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig3_excitacion_y_energia.pdf}
+  \caption{Izquierda: magnitud de los coeficientes modales $|B_n|$ para los tres puntos de pulsación. Derecha: energía inicial analítica $E_0(a)$ comparada con la energía discreta inicial de cada simulación ($A = 5{,}0\text{ mm}$).}
+  \label{fig:excitacion}
+\end{figure}
+
+\subsection{Espectros FFT, dispersión en alta frecuencia y observabilidad}
+
+La Figura~\ref{fig:espectros} presenta los espectros de amplitud FFT hasta $520\text{ Hz}$ para las nueve combinaciones de pulsación y sensor. En la banda baja ($f \le 500\text{ Hz}$), los picos coinciden con las frecuencias propias $f_n = 50n\text{ Hz}$, pero su detección depende de la ubicación del sensor:
+\begin{itemize}
+  \item En $x/L = 1/2$ (primera columna) no se observa ningún modo par ($100, 200, 300, 400, 500\text{ Hz}$), pues el centro es un nodo de todos ellos.
+  \item En $x/L = 1/3$ (segunda columna) no se observa ningún múltiplo de $3$ ($150, 300, 450\text{ Hz}$). Así, en $a/L = 1/2$, el modo $n=3$ ($150\text{ Hz}$, $|B_3| = 0{,}45\text{ mm}$) está excitado y se ve en $x/L = 1/2$ y $3/11$, pero desaparece en $x/L = 1/3$.
+  \item En $a/L = 2/5$ (tercera fila), el modo $n=6$ ($300\text{ Hz}$) sí está excitado ($B_6 = +0{,}1115\text{ mm}$), pero resulta invisible simultáneamente en $x/L = 1/2$ (por ser par) y en $x/L = 1/3$ (por ser múltiplo de $3$). Solo el sensor no nodal $x/L = 3/11$ permite detectarlo.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.90\textwidth]{fig4_espectros_observabilidad.pdf}
+  \caption{Espectros FFT hasta $520\text{ Hz}$ para las nueve combinaciones de punto de pulsación $a/L$ (filas) y posición de sensor $x/L$ (columnas). Las líneas verticales punteadas marcan las frecuencias propias $f_n = 50n\text{ Hz}$.}
+  \label{fig:espectros}
+\end{figure}
+% [CORRECCIÓN PUNTO 4 - Picos FFT vs. frecuencias teóricas y rol del sensor 3L/11]
+% Qué se cambió: Se agregó la Tabla 3 y la Figura 5 comparando f_FFT con f_teor
+% hasta n=28 al reducir dt (100 us -> 50 us -> 25 us), y se precisó en Discusión
+% y Conclusiones el ejemplo del modo n=6 (300 Hz) oculto en L/2 y L/3 pero
+% visible en 3L/11 cuando a/L = 2/5.
+% Por qué: Mostrar que la estabilidad incondicional no evita el retardo de fase
+% en alta frecuencia si dt es grande, y justificar el aporte de un sensor coprimo.
+
+Para evaluar el error de fase espectral en armónicos más altos, la Tabla~\ref{tab:picos_fft} y la Figura~\ref{fig:dispersion_fft} comparan las frecuencias teóricas $f_n^{\text{teor}} = nc/(2L)$ con las frecuencias medidas en los picos de la FFT ($f_n^{\text{FFT}}$) para $a/L = 2/5$ en el sensor $x/L = 3/11$ al reducir el paso temporal $\Delta t$. Aunque el esquema implícito permanece incondicionalmente estable para $\sigma = 6{,}6$ ($\Delta t = 100\,\mu\text{s}$), la dispersión numérica introduce un retardo de fase creciente con $n$ que desplaza los picos hacia frecuencias menores ($f_n^{\text{FFT}} < f_n^{\text{teor}}$). Al reducir $\Delta t$ de $100\,\mu\text{s}$ a $50\,\mu\text{s}$ y $25\,\mu\text{s}$, dicho atraso disminuye sistemáticamente en un factor $\approx 4$ por cada subdivisión (por ejemplo, en $n=16$, $f_n^{\text{teor}} = 800\text{ Hz}$, el corrimiento pasa de $-16{,}43\text{ Hz}$ a $-4{,}38\text{ Hz}$ y $-1{,}26\text{ Hz}$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparación entre frecuencias teóricas $f_n^{\text{teor}}$ y picos medidos en la FFT ($a/L = 2/5$, sensor $x/L = 3/11$) al reducir el paso temporal $\Delta t$. Datos en \texttt{resultados/fft\_picos\_vs\_dt.csv}.}
+  \label{tab:picos_fft}
+  \begin{tabular}{rrrrrrrr}
+    \toprule
+    Modo $n$ & $f_n^{\text{teor}}$ (Hz) & $f^{\text{FFT}}_{100\,\mu\text{s}}$ (Hz) & $\Delta f_{100\,\mu\text{s}}$ (Hz) & $f^{\text{FFT}}_{50\,\mu\text{s}}$ (Hz) & $\Delta f_{50\,\mu\text{s}}$ (Hz) & $f^{\text{FFT}}_{25\,\mu\text{s}}$ (Hz) & $\Delta f_{25\,\mu\text{s}}$ (Hz) \\
+    \midrule
+     1 &   50,0 &   49,996                  & $-0{,}004$  &   49,999 & $-0{,}001$  &   50,000 & $-0{,}0002$ \\
+     2 &  100,0 &   99,965                  & $-0{,}035$  &   99,991 & $-0{,}009$  &   99,998 & $-0{,}0024$ \\
+     4 &  200,0 &  199,719                  & $-0{,}281$  &  199,926 & $-0{,}074$  &  199,979 & $-0{,}0207$ \\
+     6 &  300,0 &  299,117                  & $-0{,}883$  &  299,754 & $-0{,}246$  &  299,930 & $-0{,}0704$ \\
+    12 &  600,0 &  592,965                  & $-7{,}035$  &  598,165 & $-1{,}835$  &  599,477 & $-0{,}5233$ \\
+    16 &  800,0 &  783,570                  & $-16{,}430$ &  795,622 & $-4{,}378$  &  798,742 & $-1{,}2576$ \\
+    24 & 1200,0 & 1233,468\textsuperscript{*} & ---         & 1185,451 & $-14{,}549$ & 1195,808 & $-4{,}1922$ \\
+    28 & 1400,0 & 1428,675\textsuperscript{*} & ---         & 1377,087 & $-22{,}913$ & 1393,386 & $-6{,}6138$ \\
+    \bottomrule
+    \multicolumn{8}{l}{\footnotesize \textsuperscript{*}Para $\Delta t = 100\,\mu\text{s}$ y $n \ge 24$, el corrimiento supera los $50\text{ Hz}$ de separación modal y se solapa con el modo vecino.}
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig5_dispersion_fft_dt.pdf}
+  \caption{Efecto del paso temporal $\Delta t$ sobre la dispersión numérica en el espectro FFT ($a/L = 2/5$, sensor $x/L = 3/11$). Izquierda: acercamiento de los picos $n=20$ a $24$ hacia las frecuencias teóricas (líneas punteadas) al reducir $\Delta t$. Derecha: reducción del retardo espectral $f_n^{\text{teor}} - f_n^{\text{FFT}}$ con $\Delta t$.}
+  \label{fig:dispersion_fft}
+\end{figure}
+
+En el dominio temporal (Figura~\ref{fig:temporal}), el error RMS respecto de la serie analítica de $200$ modos en $1{,}0\text{ s}$ se mantiene entre $0{,}12\text{ mm}$ y $0{,}24\text{ mm}$ en todos los sensores, concentrándose el residuo en el paso del vértice agudo debido al retardo de fase acumulado en los armónicos de mayor frecuencia.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig6_comparacion_temporal.pdf}
+  \caption{Comparación temporal entre el esquema implícito ($N_x=660$, $\Delta t = 100\,\mu\text{s}$) y la referencia analítica ($200$ modos) en el sensor no nodal $x/L = 3/11$ para $a/L = 2/5$ (arriba) y diferencia punto a punto (abajo).}
+  \label{fig:temporal}
+\end{figure}
+
+\section{Discusión}
+
+Los resultados obtenidos permiten establecer con rigor tres conclusiones físicas y numéricas:
+\begin{enumerate}
+  \item \textbf{Excitación frente a observabilidad y rol del sensor $3L/11$:} La amplitud medida en un sensor ubicado en $x_s$ es proporcional a $B_n \sin(n\pi x_s/L)$. Cuando $B_n = 0$ (pulsación en un nodo del modo $n$), el modo no se excita y está ausente en toda la cuerda. Cuando $B_n \neq 0$ pero $\sin(n\pi x_s/L) = 0$, el modo vibra pero no se observa en $x_s$. En particular, los sensores nodales $x/L = 1/2$ y $x/L = 1/3$ ocultaron ambos el modo $n=6$ ($300\text{ Hz}$) en el caso $a/L = 2/5$, dado que $6$ es múltiplo común de $2$ y $3$. Incorporar un sensor en una fracción coprima como $x/L = 3/11$ (que no coincide con ningún nodo para $n < 11$) elimina esa ambigüedad y permite detectar el modo $6$ cuando fue excitado.
+  \item \textbf{Estabilidad frente a precisión de fase:} La estabilidad incondicional del esquema implícito garantiza que las amplitudes no divergen ni sufren disipación artificial incluso para $\sigma > 1$, pero no elimina la dispersión numérica. Si $\Delta t$ es grande, las componentes rápidas viajan más lento que la velocidad física $c$, retrasando los picos de alta frecuencia en la FFT; reducir $\Delta t$ corrige directamente ese atraso.
+  \item \textbf{Energía aproximada frente a invariante discreto:} Diferenciar la demostración analítica (invariante exacto $\tilde{E}$, constante a precisión de máquina) de la observación numérica sobre la fórmula aproximada $E_{\text{tot,aprox}}$ (que oscila con amplitud acotada $\mathcal{O}(\Delta t^2)$) evita atribuir conservación exacta a un estimador aproximado.
+\end{enumerate}
+
+\section{Conclusiones}
+
+  Se implementó y verificó un esquema implícito centrado de segundo orden ($\mathcal{O}(\Delta t^2, \Delta x^2)$) con arranque simétrico para simular la vibración libre de una cuerda 1D pulsada triangularmente. Se comprobó que desplazar el vértice $a/L$ de $1/2$ a $2/5$ y $1/3$ incrementa la energía inicial de $5{,}00\text{ mJ}$ a $5{,}21\text{ mJ}$ y $5{,}63\text{ mJ}$ y modifica las familias de modos excitados. El análisis de energía confirmó que el invariante discreto $\tilde{E}$ del esquema se conserva a precisión de máquina ($10^{-13}$), mientras que la energía aproximada oscila de forma acotada y disminuye al refinar $\Delta t$. Finalmente, la combinación de sensores en $L/2$, $L/3$ y $3L/11$ permitió separar modos no excitados de modos ocultos por simetría nodal (como el modo $6$ en $a/L = 2/5$) y verificar que reducir $\Delta t$ corrige el retardo de frecuencia en los armónicos altos de la FFT.
+\begin{thebibliography}{9}
+  \bibitem{gutierrez} J. Gutierrez, \textit{Material de cátedra, guías y apuntes de Trabajo Final -- Laboratorio II}, Facultad de Ciencias Exactas, Universidad Nacional de Salta (UNSa), 2026.
+  \bibitem{repo} C. L. Campero, \textit{Repositorio reproducible del Trabajo Final -- Laboratorio II (UNSa)}, \href{https://github.com/claudioluis2002-droid/labo2-cuerda-fft-v2}{\texttt{https://github.com/claudioluis2002-droid/labo2-cuerda-fft-v2}}, carpeta \texttt{codigo/simulacion\_cuerda.py}, 2026.
+\end{thebibliography}
+
+\appendix
+
+\section{Deducción del esquema implícito y sistema tridiagonal}
+\label{ap:esquema_implicito}
+
+Discretizando $[0,L]$ con paso $\Delta x = L/N_x$ ($x_i = i\Delta x$) y el tiempo con paso $\Delta t$ ($t_n = n\Delta t$), se aproxima la ecuación~\eqref{eq:onda_1d} en $(x_i, t_n)$ mediante diferencias centradas de segundo orden en tiempo y un promedio ponderado $(1/4, 1/2, 1/4)$ de la segunda diferencia espacial $\delta_x^2 y_i^n = y_{i+1}^n - 2y_i^n + y_{i-1}^n$:
+\begin{equation}
+  \frac{y_i^{n+1} - 2y_i^n + y_i^{n-1}}{\Delta t^2} = \frac{c^2}{4\Delta x^2}\left(\delta_x^2 y_i^{n+1} + 2\delta_x^2 y_i^n + \delta_x^2 y_i^{n-1}\right).
+\end{equation}
+Definiendo $\sigma = c\Delta t/\Delta x$ y agrupando las incógnitas del nivel $n+1$ a la izquierda, resulta para $i = 1, \dots, N_x - 1$:
+\begin{equation}
+  -\frac{\sigma^2}{4} y_{i-1}^{n+1} + \left(1 + \frac{\sigma^2}{2}\right) y_i^{n+1} - \frac{\sigma^2}{4} y_{i+1}^{n+1} = 2y_i^n - y_i^{n-1} + \frac{\sigma^2}{4}\left(2\delta_x^2 y_i^n + \delta_x^2 y_i^{n-1}\right),
+\end{equation}
+con condiciones de contorno $y_0^{n+1} = y_{N_x}^{n+1} = 0$. La matriz resultante de dimensión $(N_x - 1) \times (N_x - 1)$ es tridiagonal, simétrica y estrictamente diagonal dominante ($1 + \sigma^2/2 > \sigma^2/2$), resolviéndose en $\mathcal{O}(N_x)$ operaciones.
+
+\section{Deducción del primer paso temporal ($n = 1$)}
+\label{ap:primer_paso}
+
+Para calcular el primer paso ($n=1$) desde el reposo ($\partial_t y(x_i, 0) = 0$), se aproxima la velocidad inicial mediante una diferencia centrada en $t = 0$: $(y_i^1 - y_i^{-1})/(2\Delta t) = 0 \implies y_i^{-1} = y_i^1$. Sustituyendo esta condición de simetría temporal directamente en la ecuación implícita del Apéndice~\ref{ap:esquema_implicito} evaluada en $n = 0$, se obtiene:
+\begin{equation}
+  2(y_i^1 - y_i^0) = \frac{\sigma^2}{4}\left(2\delta_x^2 y_i^1 + 2\delta_x^2 y_i^0\right) \implies \left(1 - \frac{\sigma^2}{4}\delta_x^2\right)y_i^1 = \left(1 + \frac{\sigma^2}{4}\delta_x^2\right)y_i^0.
+\end{equation}
+Este arranque mantiene la misma matriz tridiagonal del esquema general, tiene precisión $\mathcal{O}(\Delta t^2, \Delta x^2)$ y evita amplificar el salto de pendiente en el vértice $x = a$ cuando $\sigma > 1$.
+
+% [CORRECCIÓN PUNTO 2 - Revisión de la demostración del Apéndice C]
+% Qué se cambió: Se corrigió la deducción algebraica para el esquema implícito
+% con pesos (1/4, 1/2, 1/4), demostrando que su invariante exacto E_tilde usa
+% el promedio de pendientes ((s^{n+1}+s^n)/2)^2 y no el producto s^{n+1}*s^n,
+% el cual difiere en un término oscilatorio de orden O(dt^2).
+% Por qué: La expresión anterior correspondía al esquema explícito leapfrog.
+
+\section{Invariante de energía discreta del esquema implícito}
+\label{ap:energia_discreta}
+
+Para obtener la cantidad conservada exactamente por el esquema implícito~\eqref{eq:esquema_cuerpo}, definimos la pendiente discreta en cada celda como $s_i^n = (y_{i+1}^n - y_i^n)/\Delta x$ y observamos que $\delta_x^2 y_i^n = \Delta x (s_i^n - s_{i-1}^n)$. Multiplicando la ecuación discreta en el paso $n$ por $\mu\Delta x (y_i^{n+1} - y_i^{n-1})/(2\Delta t)$ y sumando sobre los nodos interiores $i = 1, \dots, N_x - 1$ con extremos fijos ($y_0 = y_{N_x} = 0$), la suma por partes conduce a:
+\begin{equation}
+  \frac{\mu\Delta x}{2\Delta t}\sum_{i=1}^{N_x-1}\left[\left(\frac{y_i^{n+1}-y_i^n}{\Delta t}\right)^2 - \left(\frac{y_i^n-y_i^{n-1}}{\Delta t}\right)^2\right] = -\frac{\mathcal{T}\Delta x}{2\Delta t}\sum_{i=0}^{N_x-1}\left(\frac{s_i^{n+1}+2s_i^n+s_i^{n-1}}{4}\right)\left(s_i^{n+1}-s_i^{n-1}\right).
+\end{equation}
+Reescribiendo el factor de la derecha como $\left(\frac{s_i^{n+1}+s_i^n}{2} + \frac{s_i^n+s_i^{n-1}}{2}\right)\left(\frac{s_i^{n+1}+s_i^n}{2} - \frac{s_i^n+s_i^{n-1}}{2}\right)$, se obtiene una diferencia telescópica exacta que demuestra $\tilde{E}^{n+1/2} = \tilde{E}^{n-1/2}$ para todo $n \ge 1$, donde el invariante discreto exacto del esquema implícito es:
+\begin{equation}
+  \tilde{E}^{n+1/2} = \frac{\mu\Delta x}{2}\sum_{i=1}^{N_x-1}\left(\frac{y_i^{n+1}-y_i^n}{\Delta t}\right)^2 + \frac{\mathcal{T}\Delta x}{2}\sum_{i=0}^{N_x-1}\left(\frac{s_i^{n+1}+s_i^n}{2}\right)^2.
+  \label{eq:invariante_exacto}
+\end{equation}
+En cambio, si se evalúa la energía aproximada mediante el producto cruzado $E_{\text{tot,aprox}}^{n+1/2} = E_{\text{cin}}^{n+1/2} + \frac{\mathcal{T}\Delta x}{2}\sum_{i=0}^{N_x-1} s_i^{n+1} s_i^n$, ambas expresiones se relacionan mediante la identidad algebraica $\left(\frac{s_i^{n+1}+s_i^n}{2}\right)^2 = s_i^{n+1}s_i^n + \frac{1}{4}(s_i^{n+1}-s_i^n)^2$. Por consiguiente:
+\begin{equation}
+  E_{\text{tot,aprox}}^{n+1/2} = \tilde{E}^{n+1/2} - \frac{\mathcal{T}\Delta x}{8}\sum_{i=0}^{N_x-1}\left(s_i^{n+1}-s_i^n\right)^2,
+\end{equation}
+lo que demuestra analíticamente por qué $E_{\text{tot,aprox}}^{n+1/2}$ no es exactamente constante sino que oscila de forma acotada con una desviación de orden $\mathcal{O}(\Delta t^2)$ respecto del invariante $\tilde{E}^{n+1/2}$.
+
+\section{Coeficientes de Fourier y energía inicial de la cuerda pulsada}
+\label{ap:coeficientes_bn}
+
+Por separación de variables en~\eqref{eq:onda_1d} con extremos fijos y velocidad inicial nula, las autofunciones son $\sin(n\pi x/L)$ con frecuencias angulares $\omega_n = n\pi c/L$. Proyectando el perfil triangular~\eqref{eq:triangular} sobre la base ortogonal e integrando por partes en $[0,a]$ y $[a,L]$:
+\begin{align}
+  B_n &= \frac{2A}{La}\int_0^a x\sin\left(\frac{n\pi x}{L}\right)dx + \frac{2A}{L(L-a)}\int_a^L (L-x)\sin\left(\frac{n\pi x}{L}\right)dx \nonumber \\
+  &= \frac{2A}{L}\left(\frac{1}{a} + \frac{1}{L-a}\right)\frac{L^2}{n^2\pi^2}\sin\left(\frac{n\pi a}{L}\right) = \frac{2 A L^2}{n^2 \pi^2 a (L - a)} \sin\left(\frac{n\pi a}{L}\right).
+\end{align}
+La energía potencial elástica inicial se obtiene integrando el cuadrado de la pendiente constante a trozos:
+\begin{equation}
+  E_0(a) = \frac{1}{2}\mathcal{T}\int_0^L \left(\frac{df}{dx}\right)^2 dx = \frac{1}{2}\mathcal{T}\left[\left(\frac{A}{a}\right)^2 a + \left(-\frac{A}{L-a}\right)^2(L-a)\right] = \frac{\mathcal{T} A^2 L}{2\,a(L-a)}.
+\end{equation}
+
+\end{document}
