@@ -1,90 +1,41 @@
-# Cuerda 1D con método implícito y FFT: excitación modal y observabilidad
+# Excitación modal y observabilidad en una cuerda 1D (Método implícito y FFT)
 
-**Trabajo Final -- Laboratorio II**  
-**Facultad de Ciencias Exactas -- Universidad Nacional de Salta (UNSa)**  
-**Autor:** Claudio Luis Campero  
-**Repositorio:** <https://github.com>
-
----
+Trabajo Final - Laboratorio II  
+Autor: Claudio Luis Campero  
+Facultad de Ciencias Exactas - Universidad Nacional de Salta (UNSa)  
+2026  
+Repositorio: <https://github.com/claudioluis2002-droid/labo2-cuerda-fft-v2>
 
 ## Descripción del problema
 
-Se estudia la vibración transversal libre de una cuerda tensa homogénea de longitud \(L = 1{,}00\text{ m}\) con extremos fijos (\(y(0,t) = y(L,t) = 0\)), velocidad inicial nula (\(\partial_t y(x,0) = 0\)) y deformación inicial triangular de amplitud \(A = 5{,}0\text{ mm} \ll L\) con vértice en \(x = a\):
+Este repositorio contiene el código de simulación, los datos generados, las figuras y el informe del estudio sobre la vibración transversal libre de una cuerda tensa homogénea de longitud L = 1.00 m con extremos fijos, velocidad inicial nula y desplazamiento inicial triangular de amplitud A = 5.0 mm (A << L) con vértice en x = a.
 
-\[\frac{\partial^2 y}{\partial t^2} = c^2 \frac{\partial^2 y}{\partial x^2}, \qquad c = \sqrt{\frac{\mathcal{T}}{\mu}} = 100{,}0\text{ m/s}\]
+Se analiza cómo varía la distribución de amplitud y energía entre los modos normales al desplazar el punto de pulsación (a/L = 1/2, 1/3, 2/5) y se distingue mediante análisis espectral (FFT) en sensores virtuales (x/L = 1/2, 1/3, 3/11) qué armónicos están ausentes por falta de excitación (Bn = 0) frente a cuáles resultan invisibles por coincidencia nodal del sensor.
 
-* **Parámetros físicos:** \(L = 1{,}00\text{ m}\), tensión \(\mathcal{T} = 100{,}0\text{ N}\), densidad lineal \(\mu = 0{,}010\text{ kg/m}\), amplitud inicial \(A = 5{,}0\text{ mm}\) (\(f_1 = c/(2L) = 50{,}0\text{ Hz}\)).
-* **Puntos de pulsación comparados:** \(a/L \in \{1/2,\; 1/3,\; 2/5\}\).
-* **Sensores virtuales de observación:** \(x/L \in \{1/2,\; 1/3,\; 3/11\}\).
-* **Método numérico:** Esquema implícito centrado de tres niveles con pesos espaciales \((1/4, 1/2, 1/4)\), matriz tridiagonal resuelta mediante `scipy.linalg.solve_banded` y arranque simétrico implícito de segundo orden en \(n = 1\).
-
----
+- Informe completo: informe/informe.pdf (fuente en informe/informe.tex)
 
 ## Estructura del repositorio
 
-```text
-labo2-cuerda-fft-v2/
-├── README.md
-├── codigo/
-│   └── simulacion_cuerda.py
-├── resultados/
-│   ├── resumen.json
-│   ├── coeficientes_modales_Bn.csv
-│   ├── verificacion_refinamiento_dt.csv
-│   ├── verificacion_refinamiento_dx.csv
-│   ├── verificacion_energia_tiempo.csv
-│   ├── verificacion_energia_dt.csv
-│   ├── fft_picos_vs_dt.csv
-│   ├── senales_a_1_2.csv
-│   ├── senales_a_1_3.csv
-│   ├── senales_a_2_5.csv
-│   ├── fft_a_1_2.csv
-│   ├── fft_a_1_3.csv
-│   └── fft_a_2_5.csv
-├── figuras/
-│   ├── fig1_verificacion_modo1.pdf  (.png)
-│   ├── fig2_energia_discreta.pdf    (.png)
-│   ├── fig3_excitacion_y_energia.pdf (.png)
-│   ├── fig4_espectros_observabilidad.pdf (.png)
-│   ├── fig5_dispersion_fft_dt.pdf   (.png)
-│   └── fig6_comparacion_temporal.pdf (.png)
-└── informe/
-    ├── informe.tex
-    └── informe.pdf
-```
----
+- README.md: Documentación y guía de ejecución.
+- codigo/simulacion_cuerda.py: Solver implícito tridiagonal, verificación y análisis FFT.
+- resultados/: Archivos CSV y resumen.json con métricas, convergencia, coeficientes modales, señales temporales y espectros FFT.
+- figuras/: Gráficos generados en formato PDF y PNG.
+- informe/: Código fuente LaTeX (informe.tex) y documento compilado (informe.pdf).
 
-## Requisitos y reproducibilidad
+## Requisitos y ejecución
 
-### 1. Dependencias de Python
-* Python 3.10 o superior
-* `numpy`, `scipy`, `matplotlib`
+Requiere Python 3 con las bibliotecas numpy, scipy y matplotlib.
 
-### 2. Ejecutar las simulaciones y regenerar resultados/figuras
-Desde la carpeta raíz del proyecto:
-```bash
-python3 codigo/simulacion_cuerda.py
-```
+Para ejecutar la simulación y regenerar todos los datos y figuras desde la raíz del proyecto:
 
-### 3. Compilar el informe en LaTeX
-Desde la carpeta `informe/` (utiliza rutas relativas `../figuras/`):
-```bash
-cd informe
-pdflatex informe.tex
-pdflatex informe.tex
-```
+    python3 codigo/simulacion_cuerda.py
 
----
+Para recompilar el informe PDF desde LaTeX:
 
-## Revisiones incorporadas (Segunda entrega)
+    cd informe && pdflatex informe.tex && pdflatex informe.tex
 
-1. **Análisis de energía discreta (Sección 3.2 y Apéndice C):** Se dedujo el invariante discreto exacto $\tilde{E}^{n+1/2}$ del esquema implícito con pesos $(1/4, 1/2, 1/4)$, diferenciándolo de la energía total aproximada $E_{\text{tot,aprox}}^{n+1/2}$ (que presenta oscilaciones acotadas de orden $\mathcal{O}(\Delta t^2)$ durante el intercambio entre $E_{\text{cin}}$ y $E_{\text{pot}}$ y disminuye al reducir $\Delta t$).
-2. **Verificación ampliada con modo $n = 1$ (Sección 3.1):** Se evaluó el error $L_2$ espacio-temporal y el retardo de fase en todo el intervalo $[0, 10 T_1]$ mediante dos barridos independientes (primero refinando $\Delta t$ con $N_x = 800$ fijo y luego refinando $\Delta x$ con $\Delta t = 10\ \mu\text{s}$ fijo), confirmando convergencia de segundo orden $\mathcal{O}(\Delta t^2, \Delta x^2)$.
-3. **Picos FFT y sensor no nodal $3L/11$ (Sección 3.4, Discusión y Conclusiones):** Se compararon las frecuencias medidas en la FFT frente a $f_n = nc/(2L)$ hasta $n = 28$, comprobando que el atraso espectral por dispersión numérica se reduce al disminuir $\Delta t$, y se precisó cómo el sensor en $x/L = 3/11$ permite detectar el modo $n = 6$ ($300\text{ Hz}$) cuando es excitado ($a/L = 2/5$), pese a estar oculto simultáneamente en $L/2$ y $L/3$.
+## Limitaciones del modelo
 
----
-
-## Alcance y limitaciones del modelo
-
-El modelo lineal de ondas 1D supone pequeñas pendientes ($A/L = 0{,}005 \ll 1$), tensión uniforme e idealidad sin pérdidas. No contempla amortiguamiento viscoso con el aire, disipación en los extremos ni rigidez a la flexión, efectos que en una cuerda física atenuarían progresivamente los armónicos superiores y producirían un ligero ensanchamiento inarmónico en alta frecuencia.
+- El modelo lineal desprecia el amortiguamiento viscoso con el aire, las pérdidas en los anclajes y la rigidez a la flexión.
+- Los armónicos de alta frecuencia presentan un leve retardo de fase por dispersión numérica cerca del vértice discontinuo (que disminuye al reducir el paso temporal), conservando el invariante discreto de energía del esquema implícito.
 

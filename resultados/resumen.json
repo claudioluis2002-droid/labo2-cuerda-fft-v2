@@ -27,6 +27,7 @@
       "a_sobre_L": 0.5,
       "energia_inicial_analitica_J": 0.005,
       "energia_inicial_discreta_J": 0.004926401047407685,
+      "energia_inicial_invariante_J": 0.004950564224788762,
       "oscilacion_energia_relativa": 0.0014899320742377002,
       "deriva_invariante_relativa": 2.519267272220354e-12,
       "rms_vs_analitica_mm": [
@@ -39,6 +40,7 @@
       "a_sobre_L": 0.3333333333333333,
       "energia_inicial_analitica_J": 0.005625,
       "energia_inicial_discreta_J": 0.005531851325625352,
+      "energia_inicial_invariante_J": 0.005562432846998277,
       "oscilacion_energia_relativa": 0.0013524896004256702,
       "deriva_invariante_relativa": 2.4897675623957296e-12,
       "rms_vs_analitica_mm": [
@@ -51,6 +53,7 @@
       "a_sobre_L": 0.4,
       "energia_inicial_analitica_J": 0.005208333333333334,
       "energia_inicial_discreta_J": 0.005128473358732297,
+      "energia_inicial_invariante_J": 0.0051546920841891945,
       "oscilacion_energia_relativa": 0.0011903651628731042,
       "deriva_invariante_relativa": 2.5877697349640693e-12,
       "rms_vs_analitica_mm": [

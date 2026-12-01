@@ -38,7 +38,7 @@
 \maketitle
 
 \begin{abstract}
-  Se estudia la vibración libre de una cuerda tensa homogénea de longitud $L = 1{,}00\text{ m}$ con extremos fijos, pulsada desde el reposo con un perfil triangular de altura $A = 5{,}0\text{ mm} \ll L$ en tres posiciones ($a/L \in \{1/2, 1/3, 2/5\}$). La ecuación de ondas unidimensional se resuelve mediante un esquema implícito centrado de tres niveles temporales con matriz tridiagonal y arranque simétrico de segundo orden. La verificación con el modo sinusoidal fundamental ($n=1$, $f_1 = 50\text{ Hz}$) a lo largo de diez ciclos completos ($0{,}20\text{ s}$) y los barridos independientes de refinamiento temporal y espacial confirman convergencia de segundo orden $\mathcal{O}(\Delta t^2, \Delta x^2)$, sin disipación artificial de amplitud y con un retardo de fase que decrece cuadráticamente al reducir $\Delta t$ y $\Delta x$. Se analiza además el intercambio entre energía cinética y potencial, distinguiendo la expresión aproximada ---que presenta fluctuaciones periódicas acotadas de orden $\mathcal{O}(\Delta t^2)$--- del invariante discreto exacto $\tilde{E}$ del esquema implícito. Finalmente, a partir de los espectros FFT en tres sensores ($x/L \in \{1/2, 1/3, 3/11\}$), se cuantifica el corrimiento por dispersión numérica en armónicos altos al variar $\Delta t$ y se demuestra cómo el sensor no nodal $3L/11$ permite detectar modos como $n=6$ ($300\text{ Hz}$) que quedan ocultos simultáneamente en $L/2$ y $L/3$.
+  Se estudia la vibración libre de una cuerda tensa homogénea de longitud $L = 1{,}00\text{ m}$ con extremos fijos, pulsada desde el reposo con un perfil triangular de altura $A = 5{,}0\text{ mm} \ll L$ en tres posiciones ($a/L \in \{1/2, 1/3, 2/5\}$). La ecuación de ondas unidimensional se resuelve mediante un esquema implícito centrado de tres niveles temporales con matriz tridiagonal y arranque simétrico de segundo orden. La verificación con el modo sinusoidal fundamental ($n=1$, $f_1 = 50\text{ Hz}$) a lo largo de diez ciclos completos ($0{,}20\text{ s}$) y los barridos independientes de refinamiento temporal y espacial confirman convergencia de segundo orden $\mathcal{O}(\Delta t^2, \Delta x^2)$, sin disipación artificial de amplitud y con un retardo de fase que decrece cuadráticamente al reducir $\Delta t$ y $\Delta x$.   Se analiza además el intercambio entre energía cinética y potencial, distinguiendo la expresión aproximada ---cuyas fluctuaciones periódicas acotadas se reducen al disminuir $\Delta t$--- del invariante discreto exacto $\tilde{E}$ del esquema implícito, que permanece constante dentro del error de redondeo. Finalmente, a partir de los espectros FFT en tres sensores ($x/L \in \{1/2, 1/3, 3/11\}$), se cuantifica el corrimiento por dispersión numérica en armónicos altos al variar $\Delta t$ y se demuestra cómo el sensor no nodal $3L/11$ permite detectar modos como $n=6$ ($300\text{ Hz}$) que quedan ocultos simultáneamente en $L/2$ y $L/3$.
 \end{abstract}
 
 \section{Introducción}
@@ -157,7 +157,7 @@ En el modelo continuo sin pérdidas, la cuerda intercambia periódicamente energ
 La Figura~\ref{fig:energia} muestra los resultados obtenidos para el perfil triangular ($a/L = 2/5$, $N_x = 660$). Durante el movimiento (panel izquierdo), $E_{\text{cin}}$ y $E_{\text{pot,aprox}}$ oscilan en oposición de fase a frecuencia $2f_1 = 100\text{ Hz}$. En el panel central se comprueba que, mientras el invariante $\tilde{E} = 5{,}155\text{ mJ}$ se mantiene constante a precisión de máquina (deriva relativa máxima de $1{,}89 \times 10^{-13}$), la expresión aproximada $E_{\text{tot,aprox}}$ presenta fluctuaciones periódicas acotadas sin deriva secular (amplitud relativa máxima $9{,}41 \times 10^{-4}$ para $\Delta t = 100\,\mu\text{s}$). Al reducir $\Delta t$ de $200\,\mu\text{s}$ a $25\,\mu\text{s}$ (panel derecho), dicha fluctuación disminuye de $1{,}36 \times 10^{-3}$ a $2{,}88 \times 10^{-4}$ (pendiente $0{,}76$ debido a las componentes de alta frecuencia del vértice anguloso con $\sigma > 1$).
 \subsection{Excitación modal y energía inicial según el punto de pulsación}
 
-La Tabla~\ref{tab:coeficientes} y la Figura~\ref{fig:excitacion} resumen los coeficientes analíticos $B_n$ de los primeros diez modos y la energía inicial $E_0(a)$ en cada caso. Cuando el vértice $a$ coincide con un nodo del modo $n$, el factor $\sin(n\pi a/L)$ se anula y ese modo no recibe energía: en $a/L = 1/2$ se suprimen todos los modos pares ($n = 2, 4, 6, 8, 10$); en $a/L = 1/3$ se anulan los múltiplos de $3$ ($n = 3, 6, 9$); y en $a/L = 2/5$ se anulan los múltiplos de $5$ ($n = 5, 10$). Asimismo, la energía mecánica inicial varía con la asimetría de la pulsación: vale $E_0(1/2) = 5{,}00\text{ mJ}$ ($\tilde{E} = 4{,}95\text{ mJ}$), sube a $E_0(2/5) = 5{,}21\text{ mJ}$ ($\tilde{E} = 5{,}15\text{ mJ}$) y alcanza $E_0(1/3) = 5{,}63\text{ mJ}$ ($\tilde{E} = 5{,}56\text{ mJ}$).
+La Tabla~\ref{tab:coeficientes} y la Figura~\ref{fig:excitacion} resumen los coeficientes analíticos $B_n$ de los primeros diez modos y la energía inicial $E_0(a)$ en cada caso. Cuando el vértice $a$ coincide con un nodo del modo $n$, el factor $\sin(n\pi a/L)$ se anula y ese modo no recibe energía: en $a/L = 1/2$ se suprimen todos los modos pares ($n = 2, 4, 6, 8, 10$); en $a/L = 1/3$ se anulan los múltiplos de $3$ ($n = 3, 6, 9$); y en $a/L = 2/5$ se anulan los múltiplos de $5$ ($n = 5, 10$). Asimismo, la energía mecánica inicial varía con la asimetría de la pulsación: la energía teórica continua $E_0(a)$ vale $5{,}00\text{ mJ}$ en $a/L = 1/2$, sube a $5{,}21\text{ mJ}$ en $a/L = 2/5$ y alcanza $5{,}63\text{ mJ}$ en $a/L = 1/3$. En la malla discreta ($N_x = 660$), el invariante exacto toma los valores $\tilde{E} = 4{,}95\text{ mJ}$, $5{,}15\text{ mJ}$ y $5{,}56\text{ mJ}$, mientras que la energía inicial aproximada vale $E_{\text{tot,aprox}}^0 = 4{,}93\text{ mJ}$, $5{,}13\text{ mJ}$ y $5{,}53\text{ mJ}$, respectivamente (Figura~\ref{fig:excitacion}, derecha).
 
 \begin{table}[htbp]
   \centering
@@ -184,13 +184,14 @@ La Tabla~\ref{tab:coeficientes} y la Figura~\ref{fig:excitacion} resumen los coe
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.88\textwidth]{fig3_excitacion_y_energia.pdf}
-  \caption{Izquierda: magnitud de los coeficientes modales $|B_n|$ para los tres puntos de pulsación. Derecha: energía inicial analítica $E_0(a)$ comparada con la energía discreta inicial de cada simulación ($A = 5{,}0\text{ mm}$).}
+  \caption{Izquierda: magnitud de los coeficientes modales $|B_n|$ para los tres puntos de pulsación. Derecha: energía inicial analítica $E_0(a)$ comparada con el invariante discreto exacto $\tilde{E}$ (círculos llenos) y la energía inicial aproximada $E_{\text{tot,aprox}}^0$ (cuadrados huecos) en cada simulación ($A = 5{,}0\text{ mm}$).}
   \label{fig:excitacion}
 \end{figure}
 
 \subsection{Espectros FFT, dispersión en alta frecuencia y observabilidad}
 
-La Figura~\ref{fig:espectros} presenta los espectros de amplitud FFT hasta $520\text{ Hz}$ para las nueve combinaciones de pulsación y sensor. En la banda baja ($f \le 500\text{ Hz}$), los picos coinciden con las frecuencias propias $f_n = 50n\text{ Hz}$, pero su detección depende de la ubicación del sensor:
+La Figura~\ref{fig:espectros} presenta los espectros de amplitud FFT hasta $520\text{ Hz}$ para las nueve combinaciones de pulsación y sensor. En esta banda baja ($f \le 500\text{ Hz}$), los picos se ubican en torno a las frecuencias propias $f_n = 50n\text{ Hz}$ con pequeños desplazamientos negativos por dispersión numérica (desde $-0{,}004\text{ Hz}$ en $n=1$ hasta $-2{,}12\text{ Hz}$ en $n=8$ para $\Delta t = 100\,\mu\text{s}$), y su detección depende de la ubicación del sensor:
+
 \begin{itemize}
   \item En $x/L = 1/2$ (primera columna) no se observa ningún modo par ($100, 200, 300, 400, 500\text{ Hz}$), pues el centro es un nodo de todos ellos.
   \item En $x/L = 1/3$ (segunda columna) no se observa ningún múltiplo de $3$ ($150, 300, 450\text{ Hz}$). Así, en $a/L = 1/2$, el modo $n=3$ ($150\text{ Hz}$, $|B_3| = 0{,}45\text{ mm}$) está excitado y se ve en $x/L = 1/2$ y $3/11$, pero desaparece en $x/L = 1/3$.
@@ -215,29 +216,27 @@ Para evaluar el error de fase espectral en armónicos más altos, la Tabla~\ref{
 
 \begin{table}[htbp]
   \centering
-  \caption{Comparación entre frecuencias teóricas $f_n^{\text{teor}}$ y picos medidos en la FFT ($a/L = 2/5$, sensor $x/L = 3/11$) al reducir el paso temporal $\Delta t$. Datos en \texttt{resultados/fft\_picos\_vs\_dt.csv}.}
+  \caption{Comparación entre frecuencias teóricas $f_n^{\text{teor}}$ y picos medidos en la FFT ($a/L = 2/5$, sensor $x/L = 3/11$) para los modos identificados sin solapamiento ($n=1$ a $16$) al reducir el paso temporal $\Delta t$. Datos en \texttt{resultados/fft\_picos\_vs\_dt.csv}.}
   \label{tab:picos_fft}
   \begin{tabular}{rrrrrrrr}
     \toprule
     Modo $n$ & $f_n^{\text{teor}}$ (Hz) & $f^{\text{FFT}}_{100\,\mu\text{s}}$ (Hz) & $\Delta f_{100\,\mu\text{s}}$ (Hz) & $f^{\text{FFT}}_{50\,\mu\text{s}}$ (Hz) & $\Delta f_{50\,\mu\text{s}}$ (Hz) & $f^{\text{FFT}}_{25\,\mu\text{s}}$ (Hz) & $\Delta f_{25\,\mu\text{s}}$ (Hz) \\
     \midrule
-     1 &   50,0 &   49,996                  & $-0{,}004$  &   49,999 & $-0{,}001$  &   50,000 & $-0{,}0002$ \\
-     2 &  100,0 &   99,965                  & $-0{,}035$  &   99,991 & $-0{,}009$  &   99,998 & $-0{,}0024$ \\
-     4 &  200,0 &  199,719                  & $-0{,}281$  &  199,926 & $-0{,}074$  &  199,979 & $-0{,}0207$ \\
-     6 &  300,0 &  299,117                  & $-0{,}883$  &  299,754 & $-0{,}246$  &  299,930 & $-0{,}0704$ \\
-    12 &  600,0 &  592,965                  & $-7{,}035$  &  598,165 & $-1{,}835$  &  599,477 & $-0{,}5233$ \\
-    16 &  800,0 &  783,570                  & $-16{,}430$ &  795,622 & $-4{,}378$  &  798,742 & $-1{,}2576$ \\
-    24 & 1200,0 & 1233,468\textsuperscript{*} & ---         & 1185,451 & $-14{,}549$ & 1195,808 & $-4{,}1922$ \\
-    28 & 1400,0 & 1428,675\textsuperscript{*} & ---         & 1377,087 & $-22{,}913$ & 1393,386 & $-6{,}6138$ \\
+     1 &  50,0 &  49,996 & $-0{,}004$  &  49,999 & $-0{,}001$  &  50,000 & $-0{,}0002$ \\
+     2 & 100,0 &  99,965 & $-0{,}035$  &  99,991 & $-0{,}009$  &  99,998 & $-0{,}0024$ \\
+     4 & 200,0 & 199,719 & $-0{,}281$  & 199,926 & $-0{,}074$  & 199,979 & $-0{,}0207$ \\
+     6 & 300,0 & 299,117 & $-0{,}883$  & 299,754 & $-0{,}246$  & 299,930 & $-0{,}0704$ \\
+     8 & 400,0 & 397,885 & $-2{,}115$  & 399,455 & $-0{,}545$  & 399,833 & $-0{,}1666$ \\
+    12 & 600,0 & 592,965 & $-7{,}035$  & 598,165 & $-1{,}835$  & 599,477 & $-0{,}5233$ \\
+    16 & 800,0 & 783,570 & $-16{,}430$ & 795,622 & $-4{,}378$  & 798,742 & $-1{,}2576$ \\
     \bottomrule
-    \multicolumn{8}{l}{\footnotesize \textsuperscript{*}Para $\Delta t = 100\,\mu\text{s}$ y $n \ge 24$, el corrimiento supera los $50\text{ Hz}$ de separación modal y se solapa con el modo vecino.}
   \end{tabular}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{fig5_dispersion_fft_dt.pdf}
-  \caption{Efecto del paso temporal $\Delta t$ sobre la dispersión numérica en el espectro FFT ($a/L = 2/5$, sensor $x/L = 3/11$). Izquierda: acercamiento de los picos $n=20$ a $24$ hacia las frecuencias teóricas (líneas punteadas) al reducir $\Delta t$. Derecha: reducción del retardo espectral $f_n^{\text{teor}} - f_n^{\text{FFT}}$ con $\Delta t$.}
+  \caption{Efecto del paso temporal $\Delta t$ sobre la dispersión numérica en el espectro FFT ($a/L = 2/5$, sensor $x/L = 3/11$). Izquierda: acercamiento de los picos $n=12$ a $16$ hacia las frecuencias teóricas (líneas punteadas) al reducir $\Delta t$. Derecha: reducción del retardo espectral $f_n^{\text{teor}} - f_n^{\text{FFT}}$ con $\Delta t$ para los modos identificados hasta $n=16$.}
   \label{fig:dispersion_fft}
 \end{figure}
 

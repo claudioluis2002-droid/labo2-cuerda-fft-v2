@@ -478,22 +478,22 @@ def ejecutar_estudio_pulsacion(salida, figuras):
             'y_ref_sens': y_ref_sens,
             'espectros': espectros,
         }
+
         resumen_casos[caso['etiqueta']] = {
             'a_sobre_L': caso['frac'],
             'energia_inicial_analitica_J': e0_analitica,
             'energia_inicial_discreta_J': e0_discreta,
+            'energia_inicial_invariante_J': e0_inv,
             'oscilacion_energia_relativa': osc_e,
             'deriva_invariante_relativa': deriva_inv,
             'rms_vs_analitica_mm': tuple(r * 1000 for r in rms_sensores),
         }
 
-    # [CORRECCIÓN PUNTO 4 - Comparación de picos FFT vs. teoría al reducir dt]
-    # Comprueba que, aunque el método implícito es estable para sigma = 6.6,
-    # los armónicos altos sufren retardo de fase (f_FFT < f_teor) y dicho atraso
-    # disminuye sistemáticamente al reducir dt (100 us -> 50 us -> 25 us).
-
+    # [CORRECCIÓN REVISIÓN FINAL - Punto 3]
+    # Se evalúan únicamente modos excitados en a/L=2/5 identificados sin solapamiento
+    # (n = 1 a 16, hasta 800 Hz), evitando picos espurios de modos vecinos.
     y0_25 = deformacion_triangular(x, 0.4 * L)
-    modos_eval = (1, 2, 4, 6, 12, 16, 20, 24, 28)
+    modos_eval = (1, 2, 4, 6, 8, 12, 16)
     dts_fft = (1.0e-4, 5.0e-5, 2.5e-5)
     espectros_dt_25 = {}
     for dt_k in dts_fft:
@@ -504,9 +504,9 @@ def ejecutar_estudio_pulsacion(salida, figuras):
     filas_picos = []
     for n_m in modos_eval:
         f_teor = n_m * C / (2.0 * L)
-        f_100, _ = medir_frecuencia_pico(*espectros_dt_25[1.0e-4], f_teor, ventana_hz=35.0)
-        f_50, _ = medir_frecuencia_pico(*espectros_dt_25[5.0e-5], f_teor, ventana_hz=35.0)
-        f_25, _ = medir_frecuencia_pico(*espectros_dt_25[2.5e-5], f_teor, ventana_hz=35.0)
+        f_100, _ = medir_frecuencia_pico(*espectros_dt_25[1.0e-4], f_teor, ventana_hz=25.0)
+        f_50, _ = medir_frecuencia_pico(*espectros_dt_25[5.0e-5], f_teor, ventana_hz=25.0)
+        f_25, _ = medir_frecuencia_pico(*espectros_dt_25[2.5e-5], f_teor, ventana_hz=25.0)
         filas_picos.append((n_m, f_teor, f_100, f_100 - f_teor, f_50, f_50 - f_teor, f_25, f_25 - f_teor))
 
     guardar_csv(
@@ -527,14 +527,21 @@ def ejecutar_estudio_pulsacion(salida, figuras):
     ax0.legend(fontsize=8.5)
     ax0.grid(axis='y', alpha=0.25)
 
+    # [CORRECCIÓN REVISIÓN FINAL - Punto 1]
+    # Se unifica la comparación de energía inicial mostrando explícitamente tanto el
+    # invariante discreto exacto E_tilde (4.95, 5.56, 5.15 mJ) como la aproximación
+    # E_aprox (4.93, 5.53, 5.13 mJ) frente a la energía analítica E0(a).
     a_grid = np.linspace(0.08, 0.92, 200) * L
     ax1.plot(a_grid / L, energia_inicial_analitica(a_grid) * 1000, 'k-', lw=1.5, label='$E_0(a)$ analítica')
-    for caso, col in zip(casos_a, ('#174c70', '#bb5533', '#2e7d32')):
-        e_pt = resumen_casos[caso['etiqueta']]['energia_inicial_discreta_J']
-        ax1.plot(caso['frac'], e_pt * 1000, 'o', color=col, ms=7, label=f"{caso['nombre']}: {e_pt*1000:.2f} mJ")
-    ax1.set(xlabel='Posición relativa $a/L$', ylabel='Energía inicial $E_0$ (mJ)',
-            title='Energía inicial según punto de pulsación')
-    ax1.legend(fontsize=8.5)
+    for idx_c, (caso, col) in enumerate(zip(casos_a, ('#174c70', '#bb5533', '#2e7d32'))):
+        e_inv = resumen_casos[caso['etiqueta']]['energia_inicial_invariante_J'] * 1000
+        e_apr = resumen_casos[caso['etiqueta']]['energia_inicial_discreta_J'] * 1000
+        ax1.plot(caso['frac'], e_inv, 'o', color=col, ms=7,
+                 label=f"{caso['nombre']}: $\\tilde{{E}}={e_inv:.2f}$ mJ ($E_{{\\mathrm{{aprox}}}}={e_apr:.2f}$)")
+        ax1.plot(caso['frac'], e_apr, 's', color=col, mfc='white', ms=6)
+    ax1.set(xlabel='Posición relativa $a/L$', ylabel='Energía inicial (mJ)',
+            title='Energía inicial: invariante $\\tilde{E}$ (●) y aprox. $E_{\\mathrm{aprox}}$ (□)')
+    ax1.legend(fontsize=7.6, loc='upper center')
     ax1.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(figuras / 'fig3_excitacion_y_energia.pdf')
@@ -574,12 +581,12 @@ def ejecutar_estudio_pulsacion(salida, figuras):
         (2.5e-5, '#2e7d32', '$\\Delta t = 25\\,\\mu$s ($\\sigma = 1{,}65$)'),
     ):
         fk, ak = espectros_dt_25[dt_k]
-        mk = (fk >= 970.0) & (fk <= 1220.0)
+        mk = (fk >= 570.0) & (fk <= 820.0)
         ax0.plot(fk[mk], ak[mk] * 1e6, color=col, lw=1.25, label=eti)
-    for n_m in (20, 21, 22, 23, 24):
+    for n_m in (12, 13, 14, 16):
         ax0.axvline(n_m * 50.0, color='0.55', ls=':', lw=0.9)
     ax0.set(xlabel='Frecuencia $f$ (Hz)', ylabel='Amplitud FFT ($\\mu$m)',
-            title='Corrimiento de picos altos ($n=20$ a $24$, $a/L=2/5$)', xlim=(970, 1220))
+            title='Corrimiento de picos ($n=12$ a $16$, $a/L=2/5$)', xlim=(570, 820))
     ax0.legend(fontsize=8.0, loc='upper right')
     ax0.grid(alpha=0.25)
 
